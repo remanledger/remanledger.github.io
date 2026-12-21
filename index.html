@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RemanLedger — Core-Deposit &amp; Reman Credit Reconciliation</title>
+  <meta name="description" content="Automated core-deposit and remanufactured surcharge reconciliation for multi-branch heavy-diesel and commercial-vehicle parts distributors.">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #161d24;
+      --border: #26323f;
+      --text: #e8eef3;
+      --muted: #98a6b5;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 64px 24px 80px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 56px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand span { color: var(--accent); }
+    .contact-top {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .contact-top:hover { color: var(--text); }
+    .tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 10px;
+      border-radius: 4px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin-bottom: 40px;
+      max-width: 620px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px 28px 24px;
+      margin-bottom: 32px;
+    }
+    .card h2 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+    ul {
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+    li {
+      padding-left: 18px;
+      position: relative;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    li strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .cta {
+      border-top: 1px solid var(--border);
+      padding-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .cta p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 440px;
+    }
+    .cta p strong { color: var(--text); }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 11px 20px;
+      border-radius: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.92; }
+    footer {
+      margin-top: 64px;
+      font-size: 0.82rem;
+      color: #6b7a8a;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">Reman<span>Ledger</span></a>
+      <a class="contact-top" href="mailto:mel@remanledger.com">mel@remanledger.com</a>
+    </header>
+
+    <main>
+      <div class="tag">Heavy-Diesel &amp; Commercial Vehicle Parts</div>
+      <h1>Core-deposit and reman surcharge reconciliation, without the spreadsheets.</h1>
+      <p class="lead">
+        RemanLedger matches customer core returns, supplier RGA shipments, and vendor credit memos across multi-branch DMS and ERP systems — catching uncredited returns, short-paid surcharges, and expiring return windows before they become write-offs.
+      </p>
+
+      <section class="card">
+        <h2>What a 90-day core-suspense audit surfaces</h2>
+        <ul>
+          <li><strong>Unmatched &amp; overdue vendor credits:</strong> Returned injectors, turbos, DPFs, and transmissions shipped back to OEMs or reman suppliers with no matching credit memo posted.</li>
+          <li><strong>Partial credits &amp; tier downgrades:</strong> Silent core-grade deductions and surcharge mismatches between what was invoiced and what was credited back.</li>
+          <li><strong>Branch-level leakage &amp; ageing exposure:</strong> Open customer core deposits approaching return-window expiry, broken down by branch, part family, and supplier.</li>
+        </ul>
+      </section>
+
+      <section class="cta">
+        <p>
+          <strong>Built for parts directors and finance controllers</strong> running multi-branch UK and US truck, diesel, and plant dealerships.
+        </p>
+        <a class="btn" href="mailto:mel@remanledger.com?subject=RemanLedger%20%E2%80%94%20Core%20Reconciliation">Get in touch</a>
+      </section>
+    </main>
+
+    <footer>
+      <span>&copy; 2026 RemanLedger</span>
+      <span>London, UK</span>
+    </footer>
+  </div>
+</body>
+</html>
