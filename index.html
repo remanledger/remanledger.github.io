@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RemanLedger — Core-Deposit &amp; Reman Credit Reconciliation</title>
-  <meta name="description" content="Automated core-deposit and remanufactured surcharge reconciliation for multi-branch heavy-diesel and commercial-vehicle parts distributors.">
+  <title>RemanLedger — Core-Deposit &amp; Reman Surcharge Reconciliation (Early Access)</title>
+  <meta name="description" content="Early-access tool for reconciling core deposits and reman surcharges across multi-depot commercial-vehicle dealer groups. Free single-branch reconciliation reviews.">
   <style>
     :root {
       --bg: #0f1419;
@@ -24,7 +24,7 @@
       -webkit-font-smoothing: antialiased;
     }
     .wrap {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
       padding: 64px 24px 80px;
     }
@@ -32,6 +32,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-bottom: 56px;
       padding-bottom: 20px;
       border-bottom: 1px solid var(--border);
@@ -72,15 +73,15 @@
     .lead {
       font-size: 1.08rem;
       color: var(--muted);
-      margin-bottom: 40px;
-      max-width: 620px;
+      margin-bottom: 44px;
+      max-width: 660px;
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 28px 28px 24px;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
     }
     .card h2 {
       font-size: 1.02rem;
@@ -88,6 +89,14 @@
       margin-bottom: 16px;
       color: var(--text);
     }
+    .card > p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+    }
+    .card > p:last-child { margin-bottom: 0; }
+    .card > p strong { color: var(--text); font-weight: 600; }
+
     ul {
       list-style: none;
       display: grid;
@@ -113,7 +122,64 @@
       color: var(--text);
       font-weight: 600;
     }
+
+    ol.steps {
+      list-style: none;
+      display: grid;
+      gap: 18px;
+      counter-reset: step;
+    }
+    ol.steps li {
+      padding-left: 44px;
+      min-height: 30px;
+    }
+    ol.steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 16px 14px;
+      background: rgba(15, 20, 25, 0.45);
+    }
+    .mini h3 {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .mini p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .founder {
+      border-left: 3px solid var(--accent);
+    }
+
     .cta {
+      margin-top: 36px;
       border-top: 1px solid var(--border);
       padding-top: 32px;
       display: flex;
@@ -125,7 +191,7 @@
     .cta p {
       color: var(--muted);
       font-size: 0.95rem;
-      max-width: 440px;
+      max-width: 460px;
     }
     .cta p strong { color: var(--text); }
     .btn {
@@ -149,6 +215,10 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+      header { margin-bottom: 40px; }
+    }
   </style>
 </head>
 <body>
@@ -159,31 +229,63 @@
     </header>
 
     <main>
-      <div class="tag">Heavy-Diesel &amp; Commercial Vehicle Parts</div>
-      <h1>Core-deposit and reman surcharge reconciliation, without the spreadsheets.</h1>
+      <div class="tag">Early access &middot; Private pilot</div>
+      <h1>Core-deposit and reman surcharge reconciliation across depots.</h1>
       <p class="lead">
-        RemanLedger matches customer core returns, supplier RGA shipments, and vendor credit memos across multi-branch DMS and ERP systems — catching uncredited returns, short-paid surcharges, and expiring return windows before they become write-offs.
+        RemanLedger is a focused tool, in early access, for multi-depot truck and commercial-vehicle dealer groups. It matches returned cores against OEM and supplier credit notes, and flags return windows that are overdue or close to expiring, and surcharges that were short-credited.
       </p>
 
       <section class="card">
-        <h2>What a 90-day core-suspense audit surfaces</h2>
-        <ul>
-          <li><strong>Unmatched &amp; overdue vendor credits:</strong> Returned injectors, turbos, DPFs, and transmissions shipped back to OEMs or reman suppliers with no matching credit memo posted.</li>
-          <li><strong>Partial credits &amp; tier downgrades:</strong> Silent core-grade deductions and surcharge mismatches between what was invoiced and what was credited back.</li>
-          <li><strong>Branch-level leakage &amp; ageing exposure:</strong> Open customer core deposits approaching return-window expiry, broken down by branch, part family, and supplier.</li>
-        </ul>
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><strong>Export from your DMS.</strong> Pull a CSV of open core deposits or exchange surcharges, and the supplier credit notes, from the system you already use, such as Kerridge Autoline, Karmak or Procede.</li>
+          <li><strong>Match returns to credits.</strong> Each core return is matched against the OEM or reman supplier credit note, including returns that arrive dirty, damaged or downgraded.</li>
+          <li><strong>Flag what needs chasing.</strong> You get a list, by depot and supplier, of overdue or soon-to-expire return windows and surcharges credited for less than was charged, for example a turbo credited as a bare turbo without the actuator.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Data and privacy for a pilot review</h2>
+        <div class="grid">
+          <div class="mini">
+            <h3>Start with one depot</h3>
+            <p>A single branch or depot and 90 days of records is enough to see whether it finds anything useful.</p>
+          </div>
+          <div class="mini">
+            <h3>Anonymised exports welcome</h3>
+            <p>Supplier and customer names can be removed. Part numbers, dates, surcharge amounts and credit amounts are enough.</p>
+          </div>
+          <div class="mini">
+            <h3>NDA available</h3>
+            <p>Happy to sign a non-disclosure agreement before any files are shared, if you'd like one.</p>
+          </div>
+          <div class="mini">
+            <h3>No DMS integration</h3>
+            <p>Nothing is installed and nothing writes back to your system. It's a file export, reviewed by hand.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card founder">
+        <h2>Who's behind it</h2>
+        <p>
+          Built by Mel Jackson, a UK software developer. I'm currently running free single-branch reconciliation reviews with multi-depot dealer groups ahead of early access, to learn how groups handle core returns and supplier credits today and whether the tool is worth building further.
+        </p>
+        <p>
+          If core-deposit or OEM credit tracking is something that comes up across your depots, I'd be glad to hear how you handle it, even if the answer is that it's well covered already.
+        </p>
       </section>
 
       <section class="cta">
         <p>
-          <strong>Built for parts directors and finance controllers</strong> running multi-branch UK and US truck, diesel, and plant dealerships.
+          <strong>For parts directors and finance controllers</strong> at multi-depot truck, diesel and plant dealer groups in the UK and US.
         </p>
-        <a class="btn" href="mailto:mel@remanledger.com?subject=RemanLedger%20%E2%80%94%20Core%20Reconciliation">Get in touch</a>
+        <a class="btn" href="mailto:mel@remanledger.com?subject=RemanLedger%20%E2%80%94%20Single-branch%20review">Email Mel</a>
       </section>
     </main>
 
     <footer>
-      <span>&copy; 2026 RemanLedger</span>
+      <span>&copy; 2026 RemanLedger &middot; Early access</span>
       <span>London, UK</span>
     </footer>
   </div>
