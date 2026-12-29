@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>RemanLedger — Sample Ledger (Invented Example Data)</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --surface: #161d24;
+    --surface-2: #1b242d;
+    --border: #26323f;
+    --border-strong: #34434f;
+    --text: #e8eef3;
+    --muted: #98a6b5;
+    --faint: #6b7a8a;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.12);
+    --red: #f87171;    --red-soft: rgba(248, 113, 113, 0.13);
+    --amber: #fbbf24;  --amber-soft: rgba(251, 191, 36, 0.13);
+    --purple: #c4b5fd; --purple-soft: rgba(167, 139, 250, 0.14);
+    --green: #4ade80;  --green-soft: rgba(74, 222, 128, 0.13);
+    --demo: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Demo banner */
+  .demo-banner {
+    background: repeating-linear-gradient(135deg, #f59e0b 0 18px, #e08e06 18px 36px);
+    color: #1a1205;
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-size: 0.86rem;
+    padding: 9px 16px;
+    text-transform: uppercase;
+    border-bottom: 2px solid #b45309;
+  }
+  .demo-banner span {
+    background: rgba(255,255,255,0.55);
+    padding: 3px 12px;
+    border-radius: 4px;
+  }
+
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 24px 56px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 0 16px; border-bottom: 1px solid var(--border);
+    gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+  .brand span { color: var(--accent); }
+  .demo-badge {
+    display: inline-block; margin-left: 10px; vertical-align: middle;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: #1a1205; background: var(--demo); padding: 3px 8px; border-radius: 4px;
+  }
+  .top-right { font-size: 0.85rem; color: var(--muted); text-align: right; }
+
+  .page-head { padding: 26px 0 20px; }
+  .tag {
+    display: inline-block; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--accent); background: var(--accent-soft);
+    padding: 4px 10px; border-radius: 4px; margin-bottom: 12px;
+  }
+  h1 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; }
+  .sub { color: var(--muted); margin-top: 8px; max-width: 880px; font-size: 0.95rem; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px 18px 14px; position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+  .kpi.k-overdue::before { background: var(--red); }
+  .kpi.k-unmatched::before { background: var(--amber); }
+  .kpi.k-recovered::before { background: var(--green); }
+  .kpi .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .kpi .value { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .kpi-note { font-size: 0.78rem; color: var(--faint); margin: -12px 0 18px; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px 8px 0 0;
+    padding: 14px 16px; border-bottom: none;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .field.search { flex: 1 1 280px; }
+  input[type="search"], select {
+    background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px;
+    padding: 8px 10px; min-height: 38px; color: var(--text);
+  }
+  input[type="search"] { width: 100%; }
+  select { min-width: 180px; cursor: pointer; }
+  .btn {
+    background: transparent; border: 1px solid var(--border-strong); color: var(--text);
+    padding: 8px 14px; min-height: 38px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { opacity: 0.92; }
+  .btn[disabled] { opacity: 0.45; cursor: default; }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 0 0 8px 8px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 1180px; }
+  thead th {
+    text-align: left; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2); white-space: nowrap; position: sticky; top: 0;
+  }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--text); }
+  th .arrow { opacity: 0.6; font-size: 0.7rem; margin-left: 3px; }
+  tbody td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: rgba(59, 130, 246, 0.06); }
+  tbody tr.selected td { background: var(--accent-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; }
+  .ref-btn {
+    background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem;
+  }
+  .ref-btn:hover { text-decoration: underline; }
+  .small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .days-late { color: var(--red); font-weight: 600; }
+  .pill {
+    display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    white-space: nowrap; border: 1px solid transparent;
+  }
+  .pill.overdue   { color: var(--red);    background: var(--red-soft);    border-color: rgba(248,113,113,0.35); }
+  .pill.unmatched { color: var(--amber);  background: var(--amber-soft);  border-color: rgba(251,191,36,0.35); }
+  .pill.disputed  { color: var(--purple); background: var(--purple-soft); border-color: rgba(167,139,250,0.35); }
+  .pill.awaiting  { color: #93c5fd;       background: var(--accent-soft); border-color: rgba(59,130,246,0.35); }
+  .pill.credited  { color: var(--green);  background: var(--green-soft);  border-color: rgba(74,222,128,0.35); }
+  td.action { color: var(--muted); font-size: 0.86rem; max-width: 230px; }
+  .empty { padding: 36px; text-align: center; color: var(--muted); }
+  .table-foot {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 10px 16px; color: var(--muted); font-size: 0.82rem;
+    border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; background: var(--surface);
+  }
+  .table-wrap { border-radius: 0; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; align-items: center; color: var(--faint); font-size: 0.8rem; }
+
+  footer.page a:hover { color: var(--text); }
+  footer.page { margin-top: 40px; font-size: 0.8rem; color: var(--faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  /* Slide-over */
+  .backdrop { position: fixed; inset: 0; background: rgba(5, 8, 11, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 20; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%);
+    background: var(--surface); border-left: 1px solid var(--border-strong);
+    transform: translateX(100%); transition: transform 0.22s ease; z-index: 30;
+    display: flex; flex-direction: column; box-shadow: -16px 0 40px rgba(0,0,0,0.35);
+  }
+  .panel.open { transform: translateX(0); }
+  .panel-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); }
+  .panel-head .row1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .panel-demo { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--demo); margin-bottom: 6px; }
+  .panel h2 { font-size: 1.15rem; letter-spacing: -0.01em; }
+  .panel .close { background: none; border: 1px solid var(--border-strong); border-radius: 6px; width: 34px; height: 34px; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+  .panel .close:hover { border-color: var(--accent); }
+  .panel-body { padding: 18px 22px 28px; overflow-y: auto; flex: 1; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0 18px; }
+  .detail-grid dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600; }
+  .detail-grid dd { font-size: 0.9rem; }
+  .money-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+  .money-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+  .money-box .l { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600; }
+  .money-box .v { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .money-box .v.bad { color: var(--red); }
+  .money-box .v.good { color: var(--green); }
+  h3.section { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 12px; }
+  ol.trail { list-style: none; position: relative; margin-left: 8px; }
+  ol.trail li { position: relative; padding: 0 0 18px 26px; border-left: 2px solid var(--border-strong); }
+  ol.trail li:last-child { border-left-color: transparent; padding-bottom: 4px; }
+  ol.trail li::before {
+    content: ""; position: absolute; left: -8px; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--green);
+  }
+  ol.trail li.pending::before { border-color: var(--faint); border-style: dashed; }
+  ol.trail li.problem::before { border-color: var(--red); background: var(--red); }
+  ol.trail li.warn::before { border-color: var(--amber); }
+  .step-title { font-weight: 600; font-size: 0.92rem; }
+  .step-doc { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--text); margin-top: 3px; }
+  .step-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .step-note { font-size: 0.82rem; color: var(--muted); margin-top: 5px; }
+  .callout { margin-top: 18px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--bg); border-radius: 6px; padding: 12px 14px; }
+  .callout .l { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+  .callout p { font-size: 0.9rem; }
+
+  @media (max-width: 980px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } .detail-grid, .money-row { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: #fff; color: #000; }
+    .toolbar, .backdrop, .panel { display: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="demo-banner" role="note"><span>Sample ledger — invented example data only, not a real dealer group</span></div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><a href="/" style="color:inherit;text-decoration:none">Reman<span>Ledger</span></a><span class="demo-badge">Sample · example data</span></div>
+      <div class="top-right">
+        Core-deposit &amp; reman surcharge reconciliation<br>
+        Fictional group · Position as at 22 Dec 2026 (example)
+      </div>
+    </header>
+
+    <section class="page-head">
+      <div class="tag">Heavy-Diesel &amp; Commercial Vehicle Parts</div>
+      <h1>Multi-Depot Core Deposit &amp; Reman Surcharge Reconciliation Ledger <span style="color:var(--muted);font-weight:500">(Example: 6-Depot UK Commercial Vehicle Group)</span></h1>
+      <p class="sub">Every reman core tracked from supplier invoice to returned dirty core to supplier credit note, across all depots. Click any row to see its history. All companies, references and amounts below are invented for illustration.</p>
+    </section>
+
+    <section class="kpis" aria-label="Summary figures for the current view">
+      <div class="kpi">
+        <div class="label">Open Core Exposure</div>
+        <div class="value" id="kpi-open">£0</div>
+        <div class="meta" id="kpi-open-meta"></div>
+      </div>
+      <div class="kpi k-overdue">
+        <div class="label">Overdue Supplier Credits &gt;30 Days</div>
+        <div class="value" id="kpi-overdue">£0</div>
+        <div class="meta" id="kpi-overdue-meta"></div>
+      </div>
+      <div class="kpi k-unmatched">
+        <div class="label">Unmatched / Unshipped Depot Returns</div>
+        <div class="value" id="kpi-unmatched">£0</div>
+        <div class="meta" id="kpi-unmatched-meta"></div>
+      </div>
+      <div class="kpi k-recovered">
+        <div class="label">Credits Recovered This Month</div>
+        <div class="value" id="kpi-recovered">£0</div>
+        <div class="meta" id="kpi-recovered-meta"></div>
+      </div>
+    </section>
+    <p class="kpi-note">Figures recalculate from the rows currently shown by your filters and search.</p>
+
+    <section class="toolbar" aria-label="Filters">
+      <div class="field search">
+        <label for="q">Search</label>
+        <input type="search" id="q" placeholder="Part number, job card, core ref, supplier, serial…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-depot">Depot</label>
+        <select id="f-depot"><option value="">All depots</option></select>
+      </div>
+      <div class="field">
+        <label for="f-supplier">OEM / Reman Supplier</label>
+        <select id="f-supplier"><option value="">All suppliers</option></select>
+      </div>
+      <div class="field">
+        <label for="f-status">Status</label>
+        <select id="f-status">
+          <option value="">All</option>
+          <option value="overdue">Overdue &gt;30d</option>
+          <option value="unmatched">Unmatched Return</option>
+          <option value="disputed">Disputed Deduction</option>
+          <option value="awaiting">Awaiting Credit</option>
+          <option value="credited">Credited</option>
+        </select>
+      </div>
+      <button class="btn" id="reset" type="button">Reset</button>
+      <button class="btn primary" id="export" type="button">Export Filtered View (CSV)</button>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="ref">Core Ref / Job Card<span class="arrow"></span></th>
+            <th class="sortable" data-sort="depot">Depot<span class="arrow"></span></th>
+            <th class="sortable" data-sort="supplier">OEM / Supplier<span class="arrow"></span></th>
+            <th class="sortable" data-sort="part">Core Part &amp; Part No.<span class="arrow"></span></th>
+            <th class="sortable num" data-sort="deposit">Core Deposit (£)<span class="arrow"></span></th>
+            <th class="sortable num" data-sort="days">Days Open<span class="arrow"></span></th>
+            <th>Return Status</th>
+            <th class="sortable" data-sort="status">Status<span class="arrow"></span></th>
+            <th>Recommended Action</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>No cores match these filters.</div>
+    </div>
+    <div class="table-foot">
+      <span id="count"></span>
+      <span>Tip: click a row (or press Enter on it) to open its history.</span>
+    </div>
+
+    <div class="legend">
+      <span>Status key:</span>
+      <span class="pill overdue">Overdue &gt;30d</span>
+      <span class="pill unmatched">Unmatched Return</span>
+      <span class="pill disputed">Disputed Deduction</span>
+      <span class="pill awaiting">Awaiting Credit</span>
+      <span class="pill credited">Credited</span>
+    </div>
+
+    <footer class="page">
+      <span>&copy; 2026 RemanLedger · Sample ledger, invented example data only</span>
+      <span><a href="/" style="color:inherit">Home</a> · <a href="/privacy.html" style="color:inherit">Privacy</a> · London, UK</span>
+    </footer>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+  <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-hidden="true">
+    <div class="panel-head">
+      <div class="row1">
+        <div>
+          <div class="panel-demo">Demo · example data only</div>
+          <h2 id="panel-title">Core history</h2>
+          <div class="small" id="panel-sub"></div>
+        </div>
+        <button class="close" id="close" type="button" aria-label="Close core history">&times;</button>
+      </div>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+
+<script>
+(function () {
+  "use strict";
+
+  var ASOF = "2026-12-22";
+  var MONTH_START = "2026-12-01";
+
+  var STATUS = {
+    overdue:   { label: "Overdue >30d",       order: 0 },
+    unmatched: { label: "Unmatched Return",   order: 1 },
+    disputed:  { label: "Disputed Deduction", order: 2 },
+    awaiting:  { label: "Awaiting Credit",    order: 3 },
+    credited:  { label: "Credited",           order: 4 }
+  };
+
+  // ILLUSTRATIVE EXAMPLE DATA ONLY — all references, serials and amounts are invented.
+  var DATA = [
+    { ref: "CR-26-0412", job: "JC-LDS-88213", depot: "Leeds", supplier: "DAF Parts",
+      part: "DPF assembly (reman)", partNo: "1942783R", serial: "DPF-L-4471209", deposit: 1450, invoiceDate: "2026-10-06",
+      status: "overdue", returnStatus: "Shipped 14 Oct — awaiting OEM credit",
+      action: "Chase DAF credit; escalate to supplier credit controller",
+      invoice: "DAF-INV-771204", surcharge: 1450, returnNote: "RN-LDS-3391", returnDate: "2026-10-13",
+      courier: "Palletline", pod: "POD-PL-558201", podDate: "2026-10-14",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Return signed for at supplier 69 days ago; no credit note posted." },
+
+    { ref: "CR-26-0418", job: "JC-BHM-41077", depot: "Birmingham", supplier: "Cummins Reman",
+      part: "Turbocharger HE400VG (reman)", partNo: "5350607RX", serial: "TC-B-2209174", deposit: 980, invoiceDate: "2026-10-20",
+      status: "overdue", returnStatus: "Shipped 27 Oct — awaiting OEM credit",
+      action: "Request credit note quoting POD reference",
+      invoice: "CUM-INV-309881", surcharge: 980, returnNote: "RN-BHM-2210", returnDate: "2026-10-26",
+      courier: "DHL Freight", pod: "POD-DH-904412", podDate: "2026-10-27",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Delivered to reman centre; credit not received after 56 days." },
+
+    { ref: "CR-26-0425", job: "JC-MAN-60442", depot: "Manchester", supplier: "Volvo Trucks",
+      part: "Injector set ×6 (reman)", partNo: "22027808", serial: "INJ-M-7710056", deposit: 1620, invoiceDate: "2026-10-02",
+      status: "overdue", returnStatus: "Shipped 09 Oct — awaiting OEM credit",
+      action: "Reconcile with Volvo statement; chase missing credit",
+      invoice: "VTC-INV-118430", surcharge: 1620, returnNote: "RN-MAN-1874", returnDate: "2026-10-08",
+      courier: "Palletline", pod: "POD-PL-551077", podDate: "2026-10-09",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Oldest open item in view (74 days since shipment)." },
+
+    { ref: "CR-26-0431", job: "JC-GLA-27730", depot: "Glasgow", supplier: "Perkins",
+      part: "Starter motor (reman)", partNo: "2873K632", serial: "STM-G-1184430", deposit: 310, invoiceDate: "2026-11-04",
+      status: "overdue", returnStatus: "Shipped 11 Nov — awaiting OEM credit",
+      action: "Chase credit; confirm core received at inspection",
+      invoice: "PER-INV-552017", surcharge: 310, returnNote: "RN-GLA-0942", returnDate: "2026-11-10",
+      courier: "DX Freight", pod: "POD-DX-330918", podDate: "2026-11-11",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "41 days since delivery with no credit." },
+
+    { ref: "CR-26-0436", job: "JC-BRI-19905", depot: "Bristol", supplier: "Bosch Rexroth",
+      part: "Alternator 24V 110A (reman)", partNo: "0986049210", serial: "ALT-R-6620317", deposit: 265, invoiceDate: "2026-11-12",
+      status: "overdue", returnStatus: "Shipped 18 Nov — awaiting OEM credit",
+      action: "Chase credit before month-end close",
+      invoice: "BRX-INV-88412", surcharge: 265, returnNote: "RN-BRI-1506", returnDate: "2026-11-17",
+      courier: "DHL Freight", pod: "POD-DH-911206", podDate: "2026-11-18",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "34 days since delivery with no credit." },
+
+    { ref: "CR-26-0440", job: "JC-NTH-33118", depot: "Northampton", supplier: "DAF Parts",
+      part: "Gearbox 12-speed (reman)", partNo: "1912136R", serial: "GBX-N-5093218", deposit: 3850, invoiceDate: "2026-09-28",
+      status: "unmatched", returnStatus: "Still at depot — not returned",
+      action: "Book collection; return window closes 27 Dec",
+      invoice: "DAF-INV-769915", surcharge: 3850, returnNote: null, returnDate: null,
+      courier: null, pod: null, podDate: null,
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Dirty core logged into the Northampton core cage on 2 Oct but never booked for return. Largest single exposure in view." },
+
+    { ref: "CR-26-0447", job: "JC-LDS-88560", depot: "Leeds", supplier: "Cummins Reman",
+      part: "EGR cooler (reman)", partNo: "5317072RX", serial: "EGR-L-3044127", deposit: 720, invoiceDate: "2026-11-19",
+      status: "unmatched", returnStatus: "Still at depot — not returned",
+      action: "Locate core in Leeds cage; add to next return shipment",
+      invoice: "CUM-INV-311402", surcharge: 720, returnNote: null, returnDate: null,
+      courier: null, pod: null, podDate: null,
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "No return note raised." },
+
+    { ref: "CR-26-0452", job: "JC-BHM-41390", depot: "Birmingham", supplier: "Volvo Trucks",
+      part: "Brake caliper, rear axle (reman)", partNo: "21487604", serial: "CAL-B-8820145", deposit: 540, invoiceDate: "2026-11-25",
+      status: "unmatched", returnStatus: "Shipped 15 Dec — no POD / supplier receipt",
+      action: "Trace shipment with courier; obtain POD",
+      invoice: "VTC-INV-120117", surcharge: 540, returnNote: "RN-BHM-2298", returnDate: "2026-12-15",
+      courier: "Palletline", pod: null, podDate: null,
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Return note raised but no proof of delivery; supplier has no record of receipt." },
+
+    { ref: "CR-26-0458", job: "JC-GLA-27904", depot: "Glasgow", supplier: "Perkins",
+      part: "Cylinder head (reman)", partNo: "T417874", serial: "CYH-G-2207751", deposit: 1280, invoiceDate: "2026-10-15",
+      status: "unmatched", returnStatus: "Still at depot — not returned",
+      action: "Return window expired 14 Dec — request extension or accept write-off",
+      invoice: "PER-INV-550866", surcharge: 1280, returnNote: null, returnDate: null,
+      courier: null, pod: null, podDate: null,
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "60-day return window lapsed with the core still on site." },
+
+    { ref: "CR-26-0463", job: "JC-MAN-60771", depot: "Manchester", supplier: "DAF Parts",
+      part: "Turbocharger MX-13 (reman)", partNo: "1889335R", serial: "TC-M-6130924", deposit: 1150, invoiceDate: "2026-10-27",
+      status: "disputed", returnStatus: "OEM rejected — casing damage dispute",
+      action: "Submit inspection photos and POD; contest rejection",
+      invoice: "DAF-INV-773360", surcharge: 1150, returnNote: "RN-MAN-1902", returnDate: "2026-11-02",
+      courier: "Palletline", pod: "POD-PL-560114", podDate: "2026-11-03",
+      creditNote: "DAF-REJ-04417", creditAmount: 0, creditDate: "2026-11-20",
+      note: "Supplier inspection rejected the core for cracked turbine housing; depot photos show the core left intact." },
+
+    { ref: "CR-26-0469", job: "JC-BRI-20144", depot: "Bristol", supplier: "Cummins Reman",
+      part: "Injector set ×6 (reman)", partNo: "5579419RX", serial: "INJ-R-4401288", deposit: 1740, invoiceDate: "2026-11-03",
+      status: "disputed", returnStatus: "Partial credit — 2 of 6 cores downgraded",
+      action: "Challenge downgrade; £580 short-paid",
+      invoice: "CUM-INV-310566", surcharge: 1740, returnNote: "RN-BRI-1533", returnDate: "2026-11-09",
+      courier: "DHL Freight", pod: "POD-DH-907733", podDate: "2026-11-10",
+      creditNote: "CUM-CN-208841", creditAmount: 1160, creditDate: "2026-11-27",
+      note: "Credit note paid 4 full cores; 2 downgraded to scrap grade without explanation." },
+
+    { ref: "CR-26-0474", job: "JC-NTH-33302", depot: "Northampton", supplier: "Volvo Trucks",
+      part: "DPF assembly (reman)", partNo: "23135528", serial: "DPF-N-9910426", deposit: 1390, invoiceDate: "2026-11-10",
+      status: "disputed", returnStatus: "Credit short-paid — surcharge mismatch",
+      action: "Query £240 deduction against invoice surcharge",
+      invoice: "VTC-INV-119502", surcharge: 1390, returnNote: "RN-NTH-0715", returnDate: "2026-11-16",
+      courier: "DX Freight", pod: "POD-DX-334401", podDate: "2026-11-17",
+      creditNote: "VTC-CN-077310", creditAmount: 1150, creditDate: "2026-12-04",
+      note: "Credit note value does not match the surcharge invoiced." },
+
+    { ref: "CR-26-0480", job: "JC-LDS-88902", depot: "Leeds", supplier: "Bosch Rexroth",
+      part: "Starter motor 24V (reman)", partNo: "0001261033", serial: "STM-L-7705513", deposit: 295, invoiceDate: "2026-12-01",
+      status: "awaiting", returnStatus: "Shipped 08 Dec — awaiting OEM credit",
+      action: "Monitor; follow up if not credited by 07 Jan",
+      invoice: "BRX-INV-89007", surcharge: 295, returnNote: "RN-LDS-3470", returnDate: "2026-12-07",
+      courier: "DHL Freight", pod: "POD-DH-915880", podDate: "2026-12-08",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Within normal credit cycle." },
+
+    { ref: "CR-26-0485", job: "JC-BHM-41622", depot: "Birmingham", supplier: "Perkins",
+      part: "Alternator 24V (reman)", partNo: "T412345", serial: "ALT-B-3319072", deposit: 240, invoiceDate: "2026-12-03",
+      status: "awaiting", returnStatus: "Shipped 10 Dec — awaiting OEM credit",
+      action: "Monitor; no action yet",
+      invoice: "PER-INV-553290", surcharge: 240, returnNote: "RN-BHM-2284", returnDate: "2026-12-09",
+      courier: "DX Freight", pod: "POD-DX-336012", podDate: "2026-12-10",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Within normal credit cycle." },
+
+    { ref: "CR-26-0490", job: "JC-GLA-28011", depot: "Glasgow", supplier: "DAF Parts",
+      part: "NOx sensor (reman)", partNo: "2011649", serial: "NOX-G-1044783", deposit: 185, invoiceDate: "2026-12-08",
+      status: "awaiting", returnStatus: "Shipped 16 Dec — awaiting OEM credit",
+      action: "Monitor; no action yet",
+      invoice: "DAF-INV-776102", surcharge: 185, returnNote: "RN-GLA-1003", returnDate: "2026-12-15",
+      courier: "Palletline", pod: "POD-PL-566390", podDate: "2026-12-16",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Within normal credit cycle." },
+
+    { ref: "CR-26-0494", job: "JC-MAN-60930", depot: "Manchester", supplier: "Volvo Trucks",
+      part: "EGR cooler (reman)", partNo: "22439157", serial: "EGR-M-5520891", deposit: 690, invoiceDate: "2026-12-05",
+      status: "awaiting", returnStatus: "Shipped 14 Dec — awaiting OEM credit",
+      action: "Monitor; no action yet",
+      invoice: "VTC-INV-120466", surcharge: 690, returnNote: "RN-MAN-1955", returnDate: "2026-12-11",
+      courier: "Palletline", pod: "POD-PL-565812", podDate: "2026-12-14",
+      creditNote: null, creditAmount: 0, creditDate: null,
+      note: "Within normal credit cycle." },
+
+    { ref: "CR-26-0398", job: "JC-BRI-19760", depot: "Bristol", supplier: "Cummins Reman",
+      part: "Gearbox (reman)", partNo: "5579450RX", serial: "GBX-R-8871204", deposit: 3400, invoiceDate: "2026-10-21",
+      status: "credited", returnStatus: "Credit note matched",
+      action: "None — reconciled",
+      invoice: "CUM-INV-309940", surcharge: 3400, returnNote: "RN-BRI-1490", returnDate: "2026-10-29",
+      courier: "DHL Freight", pod: "POD-DH-905610", podDate: "2026-10-30",
+      creditNote: "CUM-CN-209102", creditAmount: 3400, creditDate: "2026-12-02",
+      note: "Credit posted 33 days after delivery; matched automatically on part number and value." },
+
+    { ref: "CR-26-0405", job: "JC-NTH-32987", depot: "Northampton", supplier: "Perkins",
+      part: "DPF assembly (reman)", partNo: "T409981", serial: "DPF-N-9908775", deposit: 1250, invoiceDate: "2026-11-02",
+      status: "credited", returnStatus: "Credit note matched",
+      action: "None — reconciled",
+      invoice: "PER-INV-551740", surcharge: 1250, returnNote: "RN-NTH-0702", returnDate: "2026-11-12",
+      courier: "DX Freight", pod: "POD-DX-333870", podDate: "2026-11-13",
+      creditNote: "PER-CN-118420", creditAmount: 1250, creditDate: "2026-12-09",
+      note: "Fully credited." },
+
+    { ref: "CR-26-0421", job: "JC-LDS-88377", depot: "Leeds", supplier: "DAF Parts",
+      part: "Brake caliper (reman)", partNo: "1978630R", serial: "CAL-L-2201946", deposit: 520, invoiceDate: "2026-11-16",
+      status: "credited", returnStatus: "Credit note matched",
+      action: "None — reconciled",
+      invoice: "DAF-INV-774881", surcharge: 520, returnNote: "RN-LDS-3422", returnDate: "2026-11-24",
+      courier: "Palletline", pod: "POD-PL-563027", podDate: "2026-11-25",
+      creditNote: "DAF-CN-330915", creditAmount: 520, creditDate: "2026-12-15",
+      note: "Fully credited." },
+
+    { ref: "CR-26-0389", job: "JC-GLA-27512", depot: "Glasgow", supplier: "Volvo Trucks",
+      part: "Cylinder head (reman)", partNo: "22239219", serial: "CYH-G-2206910", deposit: 1340, invoiceDate: "2026-09-30",
+      status: "credited", returnStatus: "Credit note matched (credited in November)",
+      action: "None — reconciled",
+      invoice: "VTC-INV-117955", surcharge: 1340, returnNote: "RN-GLA-0911", returnDate: "2026-10-12",
+      courier: "DX Freight", pod: "POD-DX-329544", podDate: "2026-10-13",
+      creditNote: "VTC-CN-076402", creditAmount: 1340, creditDate: "2026-11-18",
+      note: "Fully credited in November, so excluded from 'Credits Recovered This Month'." }
+  ];
+
+  function parseDate(s) { var p = s.split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function fmtDate(s) { if (!s) return "—"; var p = s.split("-"); return (+p[2]) + " " + MONTHS[+p[1] - 1] + " " + p[0]; }
+  function gbp(n) { return "£" + Math.round(n).toLocaleString("en-GB"); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  DATA.forEach(function (r) {
+    r.days = r.status === "credited" ? daysBetween(r.invoiceDate, r.creditDate) : daysBetween(r.invoiceDate, ASOF);
+    r.open = r.status !== "credited";
+    r.outstanding = r.open ? Math.max(0, r.deposit - (r.creditAmount || 0)) : 0;
+    r.recoveredThisMonth = (r.creditAmount || 0) > 0 && r.creditDate && r.creditDate >= MONTH_START && r.creditDate <= ASOF ? r.creditAmount : 0;
+  });
+
+  var state = { q: "", depot: "", supplier: "", status: "", sort: "status", dir: 1, selected: null };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = { q: $("q"), depot: $("f-depot"), supplier: $("f-supplier"), status: $("f-status"), rows: $("rows"), empty: $("empty"), count: $("count") };
+
+  function fillSelect(sel, values) {
+    values.slice().sort().forEach(function (v) {
+      var o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o);
+    });
+  }
+  function uniq(key) { var s = {}; DATA.forEach(function (r) { s[r[key]] = 1; }); return Object.keys(s); }
+  fillSelect(els.depot, uniq("depot"));
+  fillSelect(els.supplier, uniq("supplier"));
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return DATA.filter(function (r) {
+      if (state.depot && r.depot !== state.depot) return false;
+      if (state.supplier && r.supplier !== state.supplier) return false;
+      if (state.status && r.status !== state.status) return false;
+      if (q) {
+        var hay = [r.ref, r.job, r.partNo, r.part, r.serial, r.supplier, r.depot, r.invoice, r.returnNote, r.pod, r.creditNote].join(" ").toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function sorted(list) {
+    var k = state.sort, d = state.dir;
+    return list.slice().sort(function (a, b) {
+      var va, vb;
+      if (k === "status") {
+        va = STATUS[a.status].order; vb = STATUS[b.status].order;
+        if (va === vb) return b.outstanding - a.outstanding || b.deposit - a.deposit;
+      } else if (k === "deposit" || k === "days") { va = a[k]; vb = b[k]; }
+      else { va = String(a[k]).toLowerCase(); vb = String(b[k]).toLowerCase(); }
+      if (va < vb) return -1 * d;
+      if (va > vb) return 1 * d;
+      return a.ref < b.ref ? -1 : 1;
+    });
+  }
+
+  function renderKpis(list) {
+    var open = list.filter(function (r) { return r.open; });
+    var od = list.filter(function (r) { return r.status === "overdue"; });
+    var um = list.filter(function (r) { return r.status === "unmatched"; });
+    var rec = list.filter(function (r) { return r.recoveredThisMonth > 0; });
+    var sum = function (arr, f) { return arr.reduce(function (t, r) { return t + f(r); }, 0); };
+    $("kpi-open").textContent = gbp(sum(open, function (r) { return r.outstanding; }));
+    $("kpi-open-meta").textContent = plural(open.length, "open core", "open cores") + " not yet fully credited";
+    $("kpi-overdue").textContent = gbp(sum(od, function (r) { return r.outstanding; }));
+    $("kpi-overdue-meta").textContent = plural(od.length, "core", "cores") + " returned, credit outstanding";
+    $("kpi-unmatched").textContent = gbp(sum(um, function (r) { return r.outstanding; }));
+    $("kpi-unmatched-meta").textContent = plural(um.length, "core", "cores") + " at depot or without proof of delivery";
+    $("kpi-recovered").textContent = gbp(sum(rec, function (r) { return r.recoveredThisMonth; }));
+    $("kpi-recovered-meta").textContent = plural(rec.length, "credit note", "credit notes") + " posted 1–22 Dec (incl. partial credits)";
+  }
+
+  function render() {
+    var list = sorted(filtered());
+    renderKpis(list);
+    els.rows.innerHTML = list.map(function (r) {
+      var late = r.status === "overdue" || (r.status === "unmatched" && r.days > 30);
+      return '<tr data-ref="' + esc(r.ref) + '" tabindex="0"' + (state.selected === r.ref ? ' class="selected"' : '') + '>' +
+        '<td><button class="ref-btn" type="button" data-ref="' + esc(r.ref) + '">' + esc(r.ref) + '</button><span class="small mono">' + esc(r.job) + '</span></td>' +
+        '<td>' + esc(r.depot) + '</td>' +
+        '<td>' + esc(r.supplier) + '</td>' +
+        '<td>' + esc(r.part) + '<span class="small mono">' + esc(r.partNo) + '</span></td>' +
+        '<td class="num">' + gbp(r.deposit) + (r.status === "disputed" ? '<span class="small">' + gbp(r.outstanding) + ' outstanding</span>' : '') + '</td>' +
+        '<td class="num' + (late ? ' days-late' : '') + '">' + r.days + '</td>' +
+        '<td>' + esc(r.returnStatus) + '</td>' +
+        '<td><span class="pill ' + r.status + '">' + esc(STATUS[r.status].label) + '</span></td>' +
+        '<td class="action">' + esc(r.action) + '</td>' +
+      '</tr>';
+    }).join("");
+    els.empty.hidden = list.length > 0;
+    var total = list.reduce(function (t, r) { return t + r.deposit; }, 0);
+    els.count.textContent = "Showing " + list.length + " of " + DATA.length + " example cores · " + gbp(total) + " in core deposits";
+    document.querySelectorAll("th.sortable").forEach(function (th) {
+      var a = th.querySelector(".arrow");
+      a.textContent = th.getAttribute("data-sort") === state.sort ? (state.dir === 1 ? "▲" : "▼") : "";
+    });
+    $("export").disabled = list.length === 0;
+    return list;
+  }
+
+  // ---------- Detail panel ----------
+  var panel = $("panel"), backdrop = $("backdrop"), lastFocus = null;
+
+  function step(cls, title, doc, meta, note) {
+    return '<li class="' + cls + '"><div class="step-title">' + esc(title) + '</div>' +
+      (doc ? '<div class="step-doc">' + esc(doc) + '</div>' : '') +
+      (meta ? '<div class="step-meta">' + esc(meta) + '</div>' : '') +
+      (note ? '<div class="step-note">' + esc(note) + '</div>' : '') + '</li>';
+  }
+
+  function trail(r) {
+    var h = "";
+    h += step("done", "1 · Supplier invoice received", r.invoice, r.supplier + " · " + fmtDate(r.invoiceDate) + " · " + r.depot + " depot", null);
+    h += step("done", "2 · Core surcharge posted", gbp(r.surcharge) + " held as core deposit", "Booked to core-suspense account (example)", null);
+
+    if (r.returnNote) {
+      h += step("done", "3 · Dirty core return note raised", r.returnNote, r.depot + " · " + fmtDate(r.returnDate), null);
+    } else {
+      h += step(r.status === "unmatched" ? "problem" : "pending", "3 · Dirty core return note", "Not raised", "Core still held at " + r.depot + " depot", null);
+    }
+
+    if (r.pod) {
+      h += step("done", "4 · Courier proof of delivery", r.pod, r.courier + " · delivered " + fmtDate(r.podDate), null);
+    } else if (r.returnNote) {
+      h += step("problem", "4 · Courier proof of delivery", "Missing", (r.courier || "Courier") + " · no delivery confirmation", "Supplier has not confirmed receipt.");
+    } else {
+      h += step("pending", "4 · Courier proof of delivery", "—", "Awaiting return shipment", null);
+    }
+
+    if (r.status === "credited") {
+      h += step("done", "5 · Supplier credit note matched", r.creditNote, fmtDate(r.creditDate) + " · " + gbp(r.creditAmount) + " credited", "Matched to invoice on part number and value.");
+    } else if (r.status === "disputed") {
+      h += step("problem", "5 · Supplier credit / discrepancy note", r.creditNote, fmtDate(r.creditDate) + " · " + gbp(r.creditAmount) + " credited of " + gbp(r.deposit),
+        "Discrepancy: " + gbp(r.outstanding) + " withheld.");
+    } else if (r.status === "overdue") {
+      h += step("problem", "5 · Supplier credit note", "Not received", daysBetween(r.podDate, ASOF) + " days since delivery — overdue (>30 days)", null);
+    } else if (r.status === "awaiting") {
+      h += step("pending", "5 · Supplier credit note", "Not yet received", daysBetween(r.podDate, ASOF) + " days since delivery — within normal cycle", null);
+    } else {
+      h += step("pending", "5 · Supplier credit note", "—", "Cannot be credited until the core is returned and received", null);
+    }
+    return '<ol class="trail">' + h + '</ol>';
+  }
+
+  function openPanel(ref) {
+    var r = DATA.filter(function (x) { return x.ref === ref; })[0];
+    if (!r) return;
+    if (!panel.classList.contains("open")) lastFocus = document.activeElement;
+    state.selected = ref;
+    $("panel-title").textContent = r.ref + " · " + r.part;
+    $("panel-sub").textContent = r.job + " · " + r.depot + " · " + r.supplier;
+    var credited = r.creditAmount || 0;
+    $("panel-body").innerHTML =
+      '<span class="pill ' + r.status + '">' + esc(STATUS[r.status].label) + '</span> <span class="small" style="display:inline;margin-left:6px">' + esc(r.returnStatus) + '</span>' +
+      '<dl class="detail-grid">' +
+        '<div><dt>Part number</dt><dd class="mono">' + esc(r.partNo) + '</dd></div>' +
+        '<div><dt>Core serial</dt><dd class="mono">' + esc(r.serial) + '</dd></div>' +
+        '<div><dt>Invoice date</dt><dd>' + fmtDate(r.invoiceDate) + '</dd></div>' +
+        '<div><dt>Days open</dt><dd>' + r.days + (r.status === "credited" ? " (to credit)" : "") + '</dd></div>' +
+      '</dl>' +
+      '<div class="money-row">' +
+        '<div class="money-box"><div class="l">Core deposit</div><div class="v">' + gbp(r.deposit) + '</div></div>' +
+        '<div class="money-box"><div class="l">Credited</div><div class="v' + (credited ? ' good' : '') + '">' + gbp(credited) + '</div></div>' +
+        '<div class="money-box"><div class="l">Outstanding</div><div class="v' + (r.outstanding ? ' bad' : '') + '">' + gbp(r.outstanding) + '</div></div>' +
+      '</div>' +
+      '<h3 class="section">Core history</h3>' + trail(r) +
+      '<div class="callout"><div class="l">Recommended action</div><p>' + esc(r.action) + '</p>' +
+        (r.note ? '<p class="small" style="margin-top:6px">' + esc(r.note) + '</p>' : '') + '</div>';
+    panel.classList.add("open"); backdrop.classList.add("open");
+    panel.setAttribute("aria-hidden", "false");
+    $("close").focus();
+    render();
+  }
+
+  function closePanel() {
+    panel.classList.remove("open"); backdrop.classList.remove("open");
+    panel.setAttribute("aria-hidden", "true");
+    state.selected = null;
+    render();
+    if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+  }
+
+  els.rows.addEventListener("click", function (e) {
+    var tr = e.target.closest("tr[data-ref]");
+    if (tr) openPanel(tr.getAttribute("data-ref"));
+  });
+  els.rows.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      var tr = e.target.closest("tr[data-ref]");
+      if (tr) { e.preventDefault(); openPanel(tr.getAttribute("data-ref")); }
+    }
+  });
+  $("close").addEventListener("click", closePanel);
+  backdrop.addEventListener("click", closePanel);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) closePanel(); });
+
+  // ---------- Filters ----------
+  els.q.addEventListener("input", function () { state.q = els.q.value; render(); });
+  els.depot.addEventListener("change", function () { state.depot = els.depot.value; render(); });
+  els.supplier.addEventListener("change", function () { state.supplier = els.supplier.value; render(); });
+  els.status.addEventListener("change", function () { state.status = els.status.value; render(); });
+  $("reset").addEventListener("click", function () {
+    state.q = ""; state.depot = ""; state.supplier = ""; state.status = "";
+    els.q.value = ""; els.depot.value = ""; els.supplier.value = ""; els.status.value = "";
+    render();
+  });
+  document.querySelectorAll("th.sortable").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var k = th.getAttribute("data-sort");
+      if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = 1; }
+      render();
+    });
+  });
+
+  // ---------- CSV export ----------
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  $("export").addEventListener("click", function () {
+    var list = sorted(filtered());
+    var header = ["Core Ref", "Job Card", "Depot", "OEM / Supplier", "Core Part", "Part No.", "Serial", "Core Deposit (£)",
+      "Credited (£)", "Outstanding (£)", "Invoice Date", "Days Open", "Return Status", "Status", "Recommended Action"];
+    var lines = [
+      ["INTERACTIVE DEMO - ILLUSTRATIVE EXAMPLE DATA ONLY - fictional 6-depot UK commercial vehicle group"],
+      header
+    ].concat(list.map(function (r) {
+      return [r.ref, r.job, r.depot, r.supplier, r.part, r.partNo, r.serial, r.deposit, r.creditAmount || 0, r.outstanding,
+        r.invoiceDate, r.days, r.returnStatus, STATUS[r.status].label, r.action];
+    }));
+    var csv = "\uFEFF" + lines.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "remanledger-demo-ledger" + (state.depot ? "-" + state.depot.toLowerCase() : "") + (state.status ? "-" + state.status : "") + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  render();
+
+  // Deep-link support: sample-ledger.html#CR-26-0440 opens that core's history.
+  if (location.hash.length > 1) {
+    var target = decodeURIComponent(location.hash.slice(1));
+    if (DATA.some(function (r) { return r.ref === target; })) openPanel(target);
+  }
+})();
+</script>
+</body>
+</html>
